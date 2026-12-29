@@ -219,6 +219,32 @@ class FaceLandmarkerHelper(
         val rollRadians = atan2(rightEyeY - leftEyeY, rightEyeX - leftEyeX)
         val eyeRadius = (eyeDistance * 0.28f).coerceIn(0.02f, 0.12f)
 
+        // 3D-координаты кончика носа и оценка поворота головы (yaw / pitch) для виртуального 3D-софтбокса
+        val noseTip = landmarks[NOSE_TIP_INDEX]
+        val noseX = noseTip.x().coerceIn(0f, 1f)
+        val noseY = noseTip.y().coerceIn(0f, 1f)
+        val noseZ = noseTip.z().coerceIn(-0.5f, 0.5f)
+        val headYaw = ((noseX - centerX) / max(radiusX, 0.08f)).coerceIn(-1f, 1f)
+        val eyeMidY = (leftEyeY + rightEyeY) * 0.5f
+        val headPitch = ((noseY - (eyeMidY + radiusY * 0.22f)) / max(radiusY, 0.08f)).coerceIn(-1f, 1f)
+
+        // Контур улыбки/губ для локального микроконтраста и мягкой подсветки
+        var mouthMinX = 1f
+        var mouthMaxX = 0f
+        var mouthMinY = 1f
+        var mouthMaxY = 0f
+        for (index in MOUTH_INDICES) {
+            val pt = landmarks[index]
+            mouthMinX = min(mouthMinX, pt.x())
+            mouthMaxX = max(mouthMaxX, pt.x())
+            mouthMinY = min(mouthMinY, pt.y())
+            mouthMaxY = max(mouthMaxY, pt.y())
+        }
+        val mouthCenterX = ((mouthMinX + mouthMaxX) * 0.5f).coerceIn(0f, 1f)
+        val mouthCenterY = ((mouthMinY + mouthMaxY) * 0.5f).coerceIn(0f, 1f)
+        val mouthRadiusX = ((mouthMaxX - mouthMinX) * 0.62f).coerceIn(0.03f, 0.24f)
+        val mouthRadiusY = ((mouthMaxY - mouthMinY) * 0.85f).coerceIn(0.018f, 0.14f)
+
         val rawMask = FaceRetouchMask(
             isDetected = true,
             centerX = centerX,
@@ -231,6 +257,15 @@ class FaceLandmarkerHelper(
             rightEyeX = rightEyeX,
             rightEyeY = rightEyeY,
             eyeRadius = eyeRadius,
+            noseX = noseX,
+            noseY = noseY,
+            noseZ = noseZ,
+            headYaw = headYaw,
+            headPitch = headPitch,
+            mouthCenterX = mouthCenterX,
+            mouthCenterY = mouthCenterY,
+            mouthRadiusX = mouthRadiusX,
+            mouthRadiusY = mouthRadiusY,
             confidence = 1f
         )
 
@@ -250,6 +285,15 @@ class FaceLandmarkerHelper(
                 rightEyeX = lerp(prev.rightEyeX, rawMask.rightEyeX),
                 rightEyeY = lerp(prev.rightEyeY, rawMask.rightEyeY),
                 eyeRadius = lerp(prev.eyeRadius, rawMask.eyeRadius),
+                noseX = lerp(prev.noseX, rawMask.noseX),
+                noseY = lerp(prev.noseY, rawMask.noseY),
+                noseZ = lerp(prev.noseZ, rawMask.noseZ),
+                headYaw = lerp(prev.headYaw, rawMask.headYaw),
+                headPitch = lerp(prev.headPitch, rawMask.headPitch),
+                mouthCenterX = lerp(prev.mouthCenterX, rawMask.mouthCenterX),
+                mouthCenterY = lerp(prev.mouthCenterY, rawMask.mouthCenterY),
+                mouthRadiusX = lerp(prev.mouthRadiusX, rawMask.mouthRadiusX),
+                mouthRadiusY = lerp(prev.mouthRadiusY, rawMask.mouthRadiusY),
                 confidence = 1f
             )
         }
@@ -295,5 +339,9 @@ class FaceLandmarkerHelper(
         // Устойчивые ориентиры контура левого и правого глаза
         private val LEFT_EYE_INDICES = intArrayOf(33, 133, 159, 145)
         private val RIGHT_EYE_INDICES = intArrayOf(362, 263, 386, 374)
+
+        // Ориентиры кончика носа и контура губ/улыбки
+        private const val NOSE_TIP_INDEX = 1
+        private val MOUTH_INDICES = intArrayOf(61, 291, 13, 14, 0, 17, 78, 308)
     }
 }

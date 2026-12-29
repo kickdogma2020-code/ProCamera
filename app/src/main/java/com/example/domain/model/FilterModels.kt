@@ -31,8 +31,8 @@ data class RetouchParams(
 }
 
 /**
- * Нормализованные координаты маски лица [0..1] от верхнего левого угла кадра.
- * Заполняется трекером MediaPipe Face Landmarker на этапе анализа кадра.
+ * Нормализованные 2D/3D координаты маски лица, глаз, носа и улыбки [0..1]
+ * от верхнего левого угла кадра. Заполняется трекером MediaPipe Face Landmarker.
  */
 data class FaceRetouchMask(
     val isDetected: Boolean = false,
@@ -46,6 +46,15 @@ data class FaceRetouchMask(
     val rightEyeX: Float = 0.58f,
     val rightEyeY: Float = 0.40f,
     val eyeRadius: Float = 0.045f,
+    val noseX: Float = 0.50f,
+    val noseY: Float = 0.49f,
+    val noseZ: Float = -0.05f,
+    val headYaw: Float = 0f,
+    val headPitch: Float = 0f,
+    val mouthCenterX: Float = 0.50f,
+    val mouthCenterY: Float = 0.59f,
+    val mouthRadiusX: Float = 0.085f,
+    val mouthRadiusY: Float = 0.038f,
     val confidence: Float = 0f
 ) {
     companion object {
@@ -58,8 +67,8 @@ data class FaceRetouchMask(
  *
  * @property colorMatrix Матрица 3x3 (9 элементов, порядок column-major для OpenGL glUniformMatrix3fv).
  * @property colorOffset Смещение RGB после применения матрицы (3 элемента).
- * @property shadowTint Оттенок теней для раздельного тонирования (split-toning), диапазон примерно -0.25..+0.25.
- * @property highlightTint Оттенок светов для раздельного тонирования, диапазон примерно -0.25..+0.25.
+ * @property shadowTint Оттенок теней для раздельного тонирования (split-toning), диапазон -0.25..+0.25.
+ * @property highlightTint Оттенок светов для раздельного тонирования, диапазон -0.25..+0.25.
  * @property exposure Экспозиция в стопах (EV), нейтральное значение 0.0.
  * @property contrast Контраст вокруг средней точки, нейтральное значение 1.0.
  * @property saturation Насыщенность цвета, нейтральное значение 1.0 (0.0 — ч/б).
@@ -70,6 +79,14 @@ data class FaceRetouchMask(
  * @property grainAmount Сила плёночного зерна (0.0..0.25).
  * @property blackLift Подъём точки чёрного для матового/киноэффекта (0.0..0.15).
  * @property clarity Локальный микроконтраст (-0.5..+0.5).
+ * @property halationStrength Кино-ореол Kodak Vision3 (красно-оранжевое свечение вокруг ярких светов).
+ * @property bloomStrength Рассеивающий оптический софт-фильтр Black Pro-Mist (мягкий bloom).
+ * @property chromaticAberration Радиальная хроматическая аберрация (смещение R/B каналов к краям).
+ * @property skinToneProtect Защита тёплых тонов кожи от сдвига в холодные/бирюзовые тени (Teal & Orange).
+ * @property yellowSuppress Подавление жёлтого света уличных фонарей с переводом в сине-пурпурный неон.
+ * @property studioLight3D Виртуальный 3D-софтбокс по координатам лица и скул из MediaPipe.
+ * @property subsurfaceScattering Подповерхностное рассеивание (SSS) тёплого света в зоне кожи лица.
+ * @property smileEnhance Локальный микроконтраст и мягкое осветление области глаз и улыбки.
  * @property defaultRetouch Базовая портретная ретушь, рекомендуемая для данного пресета.
  */
 data class FilterParams(
@@ -87,6 +104,14 @@ data class FilterParams(
     val grainAmount: Float = 0f,
     val blackLift: Float = 0f,
     val clarity: Float = 0f,
+    val halationStrength: Float = 0f,
+    val bloomStrength: Float = 0f,
+    val chromaticAberration: Float = 0f,
+    val skinToneProtect: Float = 0f,
+    val yellowSuppress: Float = 0f,
+    val studioLight3D: Float = 0f,
+    val subsurfaceScattering: Float = 0f,
+    val smileEnhance: Float = 0f,
     val defaultRetouch: RetouchParams = RetouchParams()
 ) {
     init {
@@ -113,6 +138,14 @@ data class FilterParams(
             grainAmount == other.grainAmount &&
             blackLift == other.blackLift &&
             clarity == other.clarity &&
+            halationStrength == other.halationStrength &&
+            bloomStrength == other.bloomStrength &&
+            chromaticAberration == other.chromaticAberration &&
+            skinToneProtect == other.skinToneProtect &&
+            yellowSuppress == other.yellowSuppress &&
+            studioLight3D == other.studioLight3D &&
+            subsurfaceScattering == other.subsurfaceScattering &&
+            smileEnhance == other.smileEnhance &&
             defaultRetouch == other.defaultRetouch
     }
 
@@ -131,6 +164,14 @@ data class FilterParams(
         result = 31 * result + grainAmount.hashCode()
         result = 31 * result + blackLift.hashCode()
         result = 31 * result + clarity.hashCode()
+        result = 31 * result + halationStrength.hashCode()
+        result = 31 * result + bloomStrength.hashCode()
+        result = 31 * result + chromaticAberration.hashCode()
+        result = 31 * result + skinToneProtect.hashCode()
+        result = 31 * result + yellowSuppress.hashCode()
+        result = 31 * result + studioLight3D.hashCode()
+        result = 31 * result + subsurfaceScattering.hashCode()
+        result = 31 * result + smileEnhance.hashCode()
         result = 31 * result + defaultRetouch.hashCode()
         return result
     }
@@ -145,7 +186,7 @@ data class FilterParams(
         val ZERO_VEC3: FloatArray = floatArrayOf(0f, 0f, 0f)
 
         /**
-         * Преобразует привычную построчную (row-major) матрицу 3x3 в формат column-major для OpenGL ES.
+         * Преобразует построчную (row-major) матрицу 3x3 в формат column-major для OpenGL ES.
          */
         fun rowMajorMatrix3(
             r0c0: Float, r0c1: Float, r0c2: Float,

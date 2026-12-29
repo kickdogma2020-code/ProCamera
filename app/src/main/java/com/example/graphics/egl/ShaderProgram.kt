@@ -41,7 +41,17 @@ class ShaderProgram {
     private val uBlackLift: Int
     private val uClarity: Int
 
-    // Портретная ретушь и маска лица
+    // Оптические, цветовые и 3D-портретные параметры
+    private val uHalationStrength: Int
+    private val uBloomStrength: Int
+    private val uChromaticAberration: Int
+    private val uSkinToneProtect: Int
+    private val uYellowSuppress: Int
+    private val uStudioLight3D: Int
+    private val uSubsurfaceScattering: Int
+    private val uSmileEnhance: Int
+
+    // Портретная ретушь и 2D/3D координаты лица
     private val uFaceDetected: Int
     private val uFaceCenter: Int
     private val uFaceRadii: Int
@@ -49,6 +59,10 @@ class ShaderProgram {
     private val uLeftEye: Int
     private val uRightEye: Int
     private val uEyeRadius: Int
+    private val uNosePos: Int
+    private val uHeadYawPitch: Int
+    private val uMouthCenter: Int
+    private val uMouthRadii: Int
     private val uSkinSmoothing: Int
     private val uEyeBrightening: Int
     private val uSkinToneWarmth: Int
@@ -85,6 +99,15 @@ class ShaderProgram {
         uBlackLift = GLES30.glGetUniformLocation(programId, "uBlackLift")
         uClarity = GLES30.glGetUniformLocation(programId, "uClarity")
 
+        uHalationStrength = GLES30.glGetUniformLocation(programId, "uHalationStrength")
+        uBloomStrength = GLES30.glGetUniformLocation(programId, "uBloomStrength")
+        uChromaticAberration = GLES30.glGetUniformLocation(programId, "uChromaticAberration")
+        uSkinToneProtect = GLES30.glGetUniformLocation(programId, "uSkinToneProtect")
+        uYellowSuppress = GLES30.glGetUniformLocation(programId, "uYellowSuppress")
+        uStudioLight3D = GLES30.glGetUniformLocation(programId, "uStudioLight3D")
+        uSubsurfaceScattering = GLES30.glGetUniformLocation(programId, "uSubsurfaceScattering")
+        uSmileEnhance = GLES30.glGetUniformLocation(programId, "uSmileEnhance")
+
         uFaceDetected = GLES30.glGetUniformLocation(programId, "uFaceDetected")
         uFaceCenter = GLES30.glGetUniformLocation(programId, "uFaceCenter")
         uFaceRadii = GLES30.glGetUniformLocation(programId, "uFaceRadii")
@@ -92,6 +115,10 @@ class ShaderProgram {
         uLeftEye = GLES30.glGetUniformLocation(programId, "uLeftEye")
         uRightEye = GLES30.glGetUniformLocation(programId, "uRightEye")
         uEyeRadius = GLES30.glGetUniformLocation(programId, "uEyeRadius")
+        uNosePos = GLES30.glGetUniformLocation(programId, "uNosePos")
+        uHeadYawPitch = GLES30.glGetUniformLocation(programId, "uHeadYawPitch")
+        uMouthCenter = GLES30.glGetUniformLocation(programId, "uMouthCenter")
+        uMouthRadii = GLES30.glGetUniformLocation(programId, "uMouthRadii")
         uSkinSmoothing = GLES30.glGetUniformLocation(programId, "uSkinSmoothing")
         uEyeBrightening = GLES30.glGetUniformLocation(programId, "uEyeBrightening")
         uSkinToneWarmth = GLES30.glGetUniformLocation(programId, "uSkinToneWarmth")
@@ -137,6 +164,15 @@ class ShaderProgram {
         GLES30.glUniform1f(uBlackLift, params.blackLift)
         GLES30.glUniform1f(uClarity, params.clarity)
 
+        GLES30.glUniform1f(uHalationStrength, params.halationStrength)
+        GLES30.glUniform1f(uBloomStrength, params.bloomStrength)
+        GLES30.glUniform1f(uChromaticAberration, params.chromaticAberration)
+        GLES30.glUniform1f(uSkinToneProtect, params.skinToneProtect)
+        GLES30.glUniform1f(uYellowSuppress, params.yellowSuppress)
+        GLES30.glUniform1f(uStudioLight3D, params.studioLight3D)
+        GLES30.glUniform1f(uSubsurfaceScattering, params.subsurfaceScattering)
+        GLES30.glUniform1f(uSmileEnhance, params.smileEnhance)
+
         GLES30.glUniform1i(uFaceDetected, if (faceMask.isDetected) 1 else 0)
         GLES30.glUniform2f(uFaceCenter, faceMask.centerX, faceMask.centerY)
         GLES30.glUniform2f(uFaceRadii, faceMask.radiusX, faceMask.radiusY)
@@ -144,6 +180,10 @@ class ShaderProgram {
         GLES30.glUniform2f(uLeftEye, faceMask.leftEyeX, faceMask.leftEyeY)
         GLES30.glUniform2f(uRightEye, faceMask.rightEyeX, faceMask.rightEyeY)
         GLES30.glUniform1f(uEyeRadius, faceMask.eyeRadius)
+        GLES30.glUniform3f(uNosePos, faceMask.noseX, faceMask.noseY, faceMask.noseZ)
+        GLES30.glUniform2f(uHeadYawPitch, faceMask.headYaw, faceMask.headPitch)
+        GLES30.glUniform2f(uMouthCenter, faceMask.mouthCenterX, faceMask.mouthCenterY)
+        GLES30.glUniform2f(uMouthRadii, faceMask.mouthRadiusX, faceMask.mouthRadiusY)
 
         val clampedRetouch = retouch.clamped
         GLES30.glUniform1f(uSkinSmoothing, clampedRetouch.skinSmoothing)

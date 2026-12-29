@@ -7,12 +7,12 @@ import com.example.domain.model.FilterParams.Companion.rowMajorMatrix3
 import com.example.domain.model.RetouchParams
 
 /**
- * Библиотека из 18 калиброванных профессиональных фильтров на русском языке.
- * Разделена на 4 категории:
- * - Портрет и Ретушь (5)
- * - Кино и Плёнка (4)
+ * Профессиональная библиотека из 28 калиброванных фильтров на русском языке
+ * (18 базовых + 10 современных оптических, кинематографических и 3D-портретных пресетов):
+ * - Портрет и Ретушь (8)
+ * - Кино и Плёнка (7)
  * - Чёрно-белое (3)
- * - Цвет и Атмосфера (6)
+ * - Цвет и Атмосфера (10)
  */
 object FilterLibrary {
 
@@ -25,7 +25,7 @@ object FilterLibrary {
 
     val allFilters: List<CameraFilter> = listOf(
         // =====================================================================
-        // 1. ПОРТРЕТ И РЕТУШЬ (5 пресетов)
+        // 1. ПОРТРЕТ И РЕТУШЬ (8 пресетов)
         // =====================================================================
         CameraFilter(
             id = "original",
@@ -149,9 +149,92 @@ object FilterLibrary {
                 )
             )
         ),
+        CameraFilter(
+            id = "studio_3d_light",
+            nameRu = "Студийный блик (3D Свет)",
+            shortDescriptionRu = "Виртуальный софтбокс по 3D-точкам лица и объём скул",
+            category = FilterCategory.PORTRAIT_RETOUCH,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.03f, 0.02f, 0.00f,
+                    0.01f, 1.02f, 0.00f,
+                    0.00f, 0.01f, 1.01f
+                ),
+                shadowTint = floatArrayOf(-0.02f, -0.01f, 0.02f),
+                highlightTint = floatArrayOf(0.04f, 0.03f, 0.01f),
+                exposure = 0.04f,
+                contrast = 1.12f,
+                saturation = 0.98f,
+                temperature = 0.05f,
+                vignetteStrength = 0.26f,
+                vignetteSoftness = 0.56f,
+                clarity = 0.10f,
+                studioLight3D = 0.88f,
+                defaultRetouch = RetouchParams(
+                    skinSmoothing = 0.32f,
+                    eyeBrightening = 0.42f,
+                    skinToneWarmth = 0.16f
+                )
+            )
+        ),
+        CameraFilter(
+            id = "porcelain_sss",
+            nameRu = "Фарфоровая кожа (SSS)",
+            shortDescriptionRu = "Мягкое тёплое подповерхностное свечение без мыла",
+            category = FilterCategory.PORTRAIT_RETOUCH,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.04f, 0.02f, 0.01f,
+                    0.01f, 1.02f, 0.01f,
+                    0.01f, 0.01f, 1.02f
+                ),
+                highlightTint = floatArrayOf(0.04f, 0.02f, 0.02f),
+                exposure = 0.10f,
+                contrast = 1.02f,
+                saturation = 0.95f,
+                temperature = 0.06f,
+                tint = 0.05f,
+                vignetteStrength = 0.14f,
+                vignetteSoftness = 0.68f,
+                bloomStrength = 0.22f,
+                subsurfaceScattering = 0.85f,
+                defaultRetouch = RetouchParams(
+                    skinSmoothing = 0.28f,
+                    eyeBrightening = 0.30f,
+                    skinToneWarmth = 0.22f
+                )
+            )
+        ),
+        CameraFilter(
+            id = "expressive_gaze",
+            nameRu = "Выразительный взгляд",
+            shortDescriptionRu = "Локальный микроконтраст и мягкая подсветка глаз и улыбки",
+            category = FilterCategory.PORTRAIT_RETOUCH,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.04f, 0.01f, 0.00f,
+                    0.00f, 1.03f, 0.00f,
+                    0.00f, 0.01f, 1.04f
+                ),
+                exposure = 0.08f,
+                contrast = 1.10f,
+                saturation = 1.04f,
+                temperature = 0.03f,
+                tint = 0.02f,
+                vignetteStrength = 0.16f,
+                vignetteSoftness = 0.64f,
+                clarity = 0.14f,
+                smileEnhance = 0.90f,
+                defaultRetouch = RetouchParams(
+                    skinSmoothing = 0.24f,
+                    eyeBrightening = 0.68f,
+                    skinToneWarmth = 0.14f
+                )
+            )
+        ),
 
         // =====================================================================
-        // 2. КИНО И ПЛЁНКА (4 пресета)
+        // 2. КИНО И ПЛЁНКА (7 пресетов)
         // =====================================================================
         CameraFilter(
             id = "kodak_gold_200",
@@ -254,6 +337,82 @@ object FilterLibrary {
                 clarity = -0.08f
             )
         ),
+        CameraFilter(
+            id = "halation_vision3",
+            nameRu = "Кино-ореол (Halation)",
+            shortDescriptionRu = "Kodak Vision3 с красно-оранжевым ореолом вокруг бликов",
+            category = FilterCategory.CINEMA_FILM,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.09f, 0.03f, -0.05f,
+                    -0.01f, 1.01f, 0.01f,
+                    -0.04f, 0.04f, 1.02f
+                ),
+                shadowTint = floatArrayOf(-0.03f, 0.01f, 0.04f),
+                highlightTint = floatArrayOf(0.07f, 0.02f, -0.03f),
+                exposure = 0.02f,
+                contrast = 1.16f,
+                saturation = 1.04f,
+                temperature = 0.10f,
+                tint = 0.02f,
+                vignetteStrength = 0.34f,
+                vignetteSoftness = 0.56f,
+                grainAmount = 0.075f,
+                blackLift = 0.032f,
+                clarity = 0.06f,
+                halationStrength = 0.92f
+            )
+        ),
+        CameraFilter(
+            id = "pro_mist",
+            nameRu = "Софт-фильтр (Pro-Mist)",
+            shortDescriptionRu = "Рассеивающее свечение светов с глубокими тенями",
+            category = FilterCategory.CINEMA_FILM,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.03f, 0.02f, 0.00f,
+                    0.01f, 1.01f, 0.01f,
+                    0.00f, 0.02f, 1.00f
+                ),
+                shadowTint = floatArrayOf(-0.01f, 0.00f, 0.02f),
+                highlightTint = floatArrayOf(0.04f, 0.03f, 0.01f),
+                exposure = 0.06f,
+                contrast = 1.06f,
+                saturation = 0.96f,
+                temperature = 0.06f,
+                vignetteStrength = 0.24f,
+                vignetteSoftness = 0.62f,
+                grainAmount = 0.045f,
+                blackLift = 0.018f,
+                clarity = -0.22f,
+                bloomStrength = 0.85f
+            )
+        ),
+        CameraFilter(
+            id = "classic_chrome",
+            nameRu = "Классик Хром (Classic Chrome)",
+            shortDescriptionRu = "Уличный профиль Fujifilm с глубокими холодными тенями",
+            category = FilterCategory.CINEMA_FILM,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.00f, 0.03f, 0.01f,
+                    0.02f, 0.99f, 0.02f,
+                    -0.01f, 0.05f, 1.06f
+                ),
+                shadowTint = floatArrayOf(-0.04f, 0.00f, 0.04f),
+                highlightTint = floatArrayOf(0.01f, 0.02f, 0.02f),
+                exposure = -0.02f,
+                contrast = 1.24f,
+                saturation = 0.66f,
+                temperature = -0.08f,
+                tint = -0.02f,
+                vignetteStrength = 0.28f,
+                vignetteSoftness = 0.54f,
+                grainAmount = 0.055f,
+                blackLift = 0.012f,
+                clarity = 0.20f
+            )
+        ),
 
         // =====================================================================
         // 3. ЧЁРНО-БЕЛОЕ (3 пресета)
@@ -329,7 +488,7 @@ object FilterLibrary {
         ),
 
         // =====================================================================
-        // 4. ЦВЕТ И АТМОСФЕРА (6 пресетов)
+        // 4. ЦВЕТ И АТМОСФЕРА (10 пресетов)
         // =====================================================================
         CameraFilter(
             id = "golden_hour",
@@ -478,6 +637,111 @@ object FilterLibrary {
                 grainAmount = 0.07f,
                 blackLift = 0.035f,
                 clarity = 0.12f
+            )
+        ),
+        CameraFilter(
+            id = "blockbuster_teal_orange",
+            nameRu = "Блокбастер (Teal & Orange)",
+            shortDescriptionRu = "Бирюзовые тени с защитой естественного тёплого тона кожи",
+            category = FilterCategory.COLOR_ATMOSPHERE,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.10f, 0.01f, -0.08f,
+                    -0.03f, 1.02f, 0.04f,
+                    -0.08f, 0.07f, 1.10f
+                ),
+                shadowTint = floatArrayOf(-0.12f, 0.04f, 0.11f),
+                highlightTint = floatArrayOf(0.11f, 0.05f, -0.06f),
+                exposure = 0.0f,
+                contrast = 1.22f,
+                saturation = 1.12f,
+                temperature = 0.08f,
+                tint = -0.04f,
+                vignetteStrength = 0.34f,
+                vignetteSoftness = 0.52f,
+                grainAmount = 0.04f,
+                blackLift = 0.018f,
+                clarity = 0.14f,
+                skinToneProtect = 0.92f
+            )
+        ),
+        CameraFilter(
+            id = "old_money",
+            nameRu = "Тихая роскошь (Old Money)",
+            shortDescriptionRu = "Благородные сливочно-бежевые тона и мягкие чёрные тени",
+            category = FilterCategory.COLOR_ATMOSPHERE,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.04f, 0.05f, 0.00f,
+                    0.02f, 1.01f, 0.02f,
+                    -0.02f, 0.05f, 0.90f
+                ),
+                colorOffset = floatArrayOf(0.018f, 0.014f, 0.008f),
+                shadowTint = floatArrayOf(0.03f, 0.02f, 0.00f),
+                highlightTint = floatArrayOf(0.06f, 0.05f, 0.01f),
+                exposure = 0.06f,
+                contrast = 0.96f,
+                saturation = 0.72f,
+                temperature = 0.14f,
+                tint = 0.02f,
+                vignetteStrength = 0.18f,
+                vignetteSoftness = 0.68f,
+                grainAmount = 0.032f,
+                blackLift = 0.058f,
+                clarity = -0.04f
+            )
+        ),
+        CameraFilter(
+            id = "cyber_noir",
+            nameRu = "Ночной неон (Cyber-Noir)",
+            shortDescriptionRu = "Подавление жёлтых фонарей и холодный сине-пурпурный неон",
+            category = FilterCategory.COLOR_ATMOSPHERE,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.05f, -0.06f, 0.09f,
+                    -0.05f, 0.96f, 0.08f,
+                    0.06f, 0.09f, 1.22f
+                ),
+                shadowTint = floatArrayOf(-0.06f, 0.01f, 0.12f),
+                highlightTint = floatArrayOf(0.10f, -0.04f, 0.14f),
+                exposure = -0.06f,
+                contrast = 1.28f,
+                saturation = 1.22f,
+                temperature = -0.24f,
+                tint = 0.22f,
+                vignetteStrength = 0.44f,
+                vignetteSoftness = 0.46f,
+                grainAmount = 0.055f,
+                blackLift = 0.01f,
+                clarity = 0.22f,
+                bloomStrength = 0.35f,
+                yellowSuppress = 0.92f
+            )
+        ),
+        CameraFilter(
+            id = "vintage_aberration",
+            nameRu = "Винтажная оптика (Аберрация)",
+            shortDescriptionRu = "Хроматическая аберрация R/B каналов к краям кадра",
+            category = FilterCategory.COLOR_ATMOSPHERE,
+            params = FilterParams(
+                colorMatrix = rowMajorMatrix3(
+                    1.06f, 0.04f, -0.02f,
+                    0.02f, 1.01f, 0.01f,
+                    -0.03f, 0.04f, 0.95f
+                ),
+                shadowTint = floatArrayOf(0.03f, 0.02f, 0.00f),
+                highlightTint = floatArrayOf(0.05f, 0.03f, -0.01f),
+                exposure = 0.02f,
+                contrast = 1.06f,
+                saturation = 0.92f,
+                temperature = 0.14f,
+                tint = 0.02f,
+                vignetteStrength = 0.42f,
+                vignetteSoftness = 0.50f,
+                grainAmount = 0.075f,
+                blackLift = 0.04f,
+                clarity = -0.08f,
+                chromaticAberration = 0.85f
             )
         )
     )
