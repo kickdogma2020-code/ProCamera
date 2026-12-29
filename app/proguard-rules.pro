@@ -56,6 +56,7 @@
 -keep class androidx.camera.lifecycle.** { *; }
 -keep class androidx.camera.video.** { *; }
 -keep class androidx.camera.view.** { *; }
+-keep class androidx.camera.extensions.** { *; }
 
 # Сохранение реализаций CameraXConfig.Provider
 -keep class * implements androidx.camera.core.CameraXConfig$Provider {

@@ -28,7 +28,8 @@ data class RecordedVideoFile(
 )
 
 /**
- * Менеджер аппаратной записи видео в формате MP4 (1080p, H.264/AVC + AAC звук с микрофона).
+ * Менеджер аппаратной записи видео в формате MP4 (Full HD 1080p, 30/60 FPS,
+ * H.264/AVC High Profile 35 Мбит/с + AAC звук с микрофона).
  *
  * Создаёт входной Surface видеокодека (MediaCodec COLOR_FormatSurface), который подключается
  * к CameraGLRenderer. Все живые фильтры, интенсивность, режим «До / После» и портретная ретушь
@@ -52,8 +53,9 @@ class VideoRecorderManager(context: Context) {
     private var muxerStarted: Boolean = false
     private var recordAudioEnabled: Boolean = false
 
-    private var videoWidth: Int = 1080
-    private var videoHeight: Int = 1920
+    private var videoWidth: Int = DEFAULT_VIDEO_WIDTH
+    private var videoHeight: Int = DEFAULT_VIDEO_HEIGHT
+    private var videoFps: Int = DEFAULT_VIDEO_FPS
     private var recordingStartMs: Long = 0L
 
     private val isRecording = AtomicBoolean(false)
@@ -64,15 +66,19 @@ class VideoRecorderManager(context: Context) {
     private var lastAudioPtsUs: Long = 0L
 
     /**
-     * Запускает энкодеры H.264 и AAC, создаёт входной Surface для CameraGLRenderer.
+     * Запускает энкодеры H.264 (AVCProfileHigh, 35 Мбит/с при 30/60 FPS) и AAC,
+     * создаёт входной Surface для CameraGLRenderer.
      *
+     * @param fps Целевая частота кадров (поддерживаются 30 и 60 FPS).
      * @return Surface, на который CameraGLRenderer должен дублировать обработанные кадры.
      */
     @SuppressLint("MissingPermission")
     fun startRecording(
         width: Int = DEFAULT_VIDEO_WIDTH,
         height: Int = DEFAULT_VIDEO_HEIGHT,
-        includeAudio: Boolean = true
+        includeAudio: Boolean = true,
+        fps: Int = DEFAULT_VIDEO_FPS,
+        bitrateBps: Int = DEFAULT_VIDEO_BITRATE_BPS
     ): Result<Surface> {
         if (isRecording.get()) {
             return Result.failure(IllegalStateException("Запись видео уже выполняется"))
@@ -81,30 +87,21 @@ class VideoRecorderManager(context: Context) {
         // Размеры H.264 должны быть кратны 16 для максимальной совместимости аппаратных кодеков
         videoWidth = alignTo16(width)
         videoHeight = alignTo16(height)
+        videoFps = if (fps >= HIGH_VIDEO_FPS) HIGH_VIDEO_FPS else DEFAULT_VIDEO_FPS
         recordAudioEnabled = includeAudio
+        val effectiveBitrate = bitrateBps.coerceAtLeast(MIN_SAFE_BITRATE_BPS)
 
         return try {
             val tempFile = File(appContext.cacheDir, "procam_rec_${System.currentTimeMillis()}.mp4")
             outputFile = tempFile
 
-            // 1. Видеоэнкодер H.264 / AVC (COLOR_FormatSurface)
-            val videoFormat = MediaFormat.createVideoFormat(
-                MediaFormat.MIMETYPE_VIDEO_AVC,
-                videoWidth,
-                videoHeight
-            ).apply {
-                setInteger(
-                    MediaFormat.KEY_COLOR_FORMAT,
-                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface
-                )
-                setInteger(MediaFormat.KEY_BIT_RATE, VIDEO_BITRATE_BPS)
-                setInteger(MediaFormat.KEY_FRAME_RATE, VIDEO_FPS)
-                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, I_FRAME_INTERVAL_SEC)
-            }
-
-            val vEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
-                configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            }
+            // 1. Видеоэнкодер H.264 / AVC (COLOR_FormatSurface, приоритет High Profile 35 Мбит/с)
+            val vEncoder = createAndConfigureVideoEncoder(
+                width = videoWidth,
+                height = videoHeight,
+                fps = videoFps,
+                bitrateBps = effectiveBitrate
+            )
             val surface = vEncoder.createInputSurface()
             vEncoder.start()
             videoEncoder = vEncoder
@@ -177,7 +174,7 @@ class VideoRecorderManager(context: Context) {
             isRecording.set(true)
 
             // 4. Фоновые потоки выгрузки видео и аудио буферов в MediaMuxer
-            videoDrainThread = Thread({ drainVideoEncoder(isStopping = false) }, "ProCam-VideoDrain").apply {
+            videoDrainThread = Thread({ drainVideoEncoder() }, "ProCam-VideoDrain").apply {
                 start()
             }
             if (recordAudioEnabled && audioEncoder != null && audioRecord != null) {
@@ -194,6 +191,95 @@ class VideoRecorderManager(context: Context) {
             outputFile = null
             Result.failure(e)
         }
+    }
+
+    /**
+     * Создаёт и настраивает H.264-энкодер с приоритетом AVCProfileHigh и битрейтом 35 Мбит/с.
+     * При отказе конкретного аппаратного кодека выполняет каскадный откат параметров.
+     */
+    private fun createAndConfigureVideoEncoder(
+        width: Int,
+        height: Int,
+        fps: Int,
+        bitrateBps: Int
+    ): MediaCodec {
+        val level = if (fps >= HIGH_VIDEO_FPS) {
+            MediaCodecInfo.CodecProfileLevel.AVCLevel42
+        } else {
+            MediaCodecInfo.CodecProfileLevel.AVCLevel41
+        }
+
+        val configs = listOf(
+            EncoderProfileConfig(
+                bitrateBps = bitrateBps,
+                profile = MediaCodecInfo.CodecProfileLevel.AVCProfileHigh,
+                level = level,
+                bitrateMode = MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR,
+                label = "AVCProfileHigh/Level${if (fps >= HIGH_VIDEO_FPS) "4.2" else "4.1"}/VBR/${bitrateBps / 1_000_000}Mbps"
+            ),
+            EncoderProfileConfig(
+                bitrateBps = bitrateBps,
+                profile = MediaCodecInfo.CodecProfileLevel.AVCProfileHigh,
+                level = null,
+                bitrateMode = null,
+                label = "AVCProfileHigh/${bitrateBps / 1_000_000}Mbps"
+            ),
+            EncoderProfileConfig(
+                bitrateBps = bitrateBps,
+                profile = null,
+                level = null,
+                bitrateMode = null,
+                label = "DefaultProfile/${bitrateBps / 1_000_000}Mbps"
+            ),
+            EncoderProfileConfig(
+                bitrateBps = FALLBACK_VIDEO_BITRATE_BPS,
+                profile = null,
+                level = null,
+                bitrateMode = null,
+                label = "FallbackProfile/${FALLBACK_VIDEO_BITRATE_BPS / 1_000_000}Mbps"
+            )
+        )
+
+        var lastError: Throwable? = null
+        for (config in configs) {
+            val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            try {
+                val format = MediaFormat.createVideoFormat(
+                    MediaFormat.MIMETYPE_VIDEO_AVC,
+                    width,
+                    height
+                ).apply {
+                    setInteger(
+                        MediaFormat.KEY_COLOR_FORMAT,
+                        MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface
+                    )
+                    setInteger(MediaFormat.KEY_BIT_RATE, config.bitrateBps)
+                    setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, I_FRAME_INTERVAL_SEC)
+                    if (config.profile != null) {
+                        setInteger(MediaFormat.KEY_PROFILE, config.profile)
+                    }
+                    if (config.level != null) {
+                        setInteger(MediaFormat.KEY_LEVEL, config.level)
+                    }
+                    if (config.bitrateMode != null) {
+                        setInteger(MediaFormat.KEY_BITRATE_MODE, config.bitrateMode)
+                    }
+                }
+                encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                Log.i(TAG, "Видеоэнкодер настроен: ${width}x${height} @ ${fps}fps, ${config.label}")
+                return encoder
+            } catch (e: Throwable) {
+                lastError = e
+                Log.w(TAG, "Конфигурация энкодера ${config.label} отклонена: ${e.message}")
+                try {
+                    encoder.release()
+                } catch (_: Throwable) {
+                }
+            }
+        }
+
+        throw IOException("Не удалось настроить H.264 видеоэнкодер", lastError)
     }
 
     /**
@@ -249,12 +335,16 @@ class VideoRecorderManager(context: Context) {
         }
     }
 
-    private fun drainVideoEncoder(isStopping: Boolean) {
+    private fun drainVideoEncoder() {
         val encoder = videoEncoder ?: return
         val bufferInfo = MediaCodec.BufferInfo()
-        val startNs = SystemClock.elapsedRealtimeNanos()
+        var stopDeadlineNs = 0L
 
         while (true) {
+            if (!isRecording.get() && stopDeadlineNs == 0L) {
+                stopDeadlineNs = SystemClock.elapsedRealtimeNanos() + EOS_DRAIN_TIMEOUT_NS
+            }
+
             val outputIndex = try {
                 encoder.dequeueOutputBuffer(bufferInfo, DEQUEUE_TIMEOUT_US)
             } catch (e: Throwable) {
@@ -264,13 +354,9 @@ class VideoRecorderManager(context: Context) {
 
             when {
                 outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> {
-                    if (!isRecording.get() && !isStopping) {
-                        // После signalEndOfInputStream ждём EOS до 1.5 сек
-                        val idleTimeNs = SystemClock.elapsedRealtimeNanos() - startNs
-                        if (idleTimeNs > 60_000_000_000L) break
-                        continue
+                    if (!isRecording.get() && SystemClock.elapsedRealtimeNanos() >= stopDeadlineNs) {
+                        break
                     }
-                    if (!isRecording.get()) break
                 }
 
                 outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -485,18 +571,30 @@ class VideoRecorderManager(context: Context) {
         }
     }
 
+    private data class EncoderProfileConfig(
+        val bitrateBps: Int,
+        val profile: Int?,
+        val level: Int?,
+        val bitrateMode: Int?,
+        val label: String
+    )
+
     companion object {
         private const val TAG = "VideoRecorderManager"
         const val DEFAULT_VIDEO_WIDTH = 1080
         const val DEFAULT_VIDEO_HEIGHT = 1920
-        private const val VIDEO_BITRATE_BPS = 10_000_000
-        private const val VIDEO_FPS = 30
+        const val DEFAULT_VIDEO_FPS = 30
+        const val HIGH_VIDEO_FPS = 60
+        const val DEFAULT_VIDEO_BITRATE_BPS = 35_000_000
+        private const val FALLBACK_VIDEO_BITRATE_BPS = 20_000_000
+        private const val MIN_SAFE_BITRATE_BPS = 2_000_000
         private const val I_FRAME_INTERVAL_SEC = 1
         private const val AUDIO_SAMPLE_RATE = 44100
         private const val AUDIO_CHANNEL_COUNT = 1
         private const val AUDIO_BITRATE_BPS = 128_000
         private const val PCM_CHUNK_BYTES = 4096
         private const val DEQUEUE_TIMEOUT_US = 10_000L
+        private const val EOS_DRAIN_TIMEOUT_NS = 1_500_000_000L
         private const val THREAD_JOIN_TIMEOUT_MS = 2_500L
 
         private fun alignTo16(value: Int): Int = ((max(value, 16) + 15) / 16) * 16
