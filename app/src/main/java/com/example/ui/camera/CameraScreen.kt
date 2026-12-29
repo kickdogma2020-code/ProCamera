@@ -139,8 +139,14 @@ fun CameraScreen(
             onAnalyzeFrame = { imageProxy ->
                 faceLandmarkerHelper.analyzeImageProxy(imageProxy)
             },
-            onCameraStreamConfigured = { width, height, front ->
-                activeRendererHolder.renderer?.setCameraStreamSize(width, height, front)
+            onCameraStreamConfigured = { displayW, displayH, front, bufferW, bufferH ->
+                activeRendererHolder.renderer?.setCameraStreamSize(
+                    displayWidth = displayW,
+                    displayHeight = displayH,
+                    frontCamera = front,
+                    bufferWidth = bufferW,
+                    bufferHeight = bufferH
+                )
             },
             onExposureCapabilitiesChanged = { capabilities ->
                 mainHandler.post {

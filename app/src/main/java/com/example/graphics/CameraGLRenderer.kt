@@ -76,6 +76,10 @@ class CameraGLRenderer(
     @Volatile
     private var cameraBufferHeight: Int = 1920
     @Volatile
+    private var rawBufferWidth: Int = 1920
+    @Volatile
+    private var rawBufferHeight: Int = 1080
+    @Volatile
     private var isFrontCamera: Boolean = false
 
     // Состояние фильтра и портретной ретуши
@@ -113,7 +117,6 @@ class CameraGLRenderer(
         cameraTextureId = createExternalOesTexture()
 
         val texture = SurfaceTexture(cameraTextureId).apply {
-            setDefaultBufferSize(cameraBufferWidth, cameraBufferHeight)
             setOnFrameAvailableListener(this@CameraGLRenderer)
         }
         surfaceTexture = texture
@@ -156,8 +159,8 @@ class CameraGLRenderer(
         val activeShowOriginal = showOriginal
         val activeRetouch = resolveRetouchParams(activeFilter)
         val activeMask = faceRetouchMask
-        val texelW = 1f / max(cameraBufferWidth, 1).toFloat()
-        val texelH = 1f / max(cameraBufferHeight, 1).toFloat()
+        val texelW = 1f / max(rawBufferWidth, 1).toFloat()
+        val texelH = 1f / max(rawBufferHeight, 1).toFloat()
 
         // 1. Рендер на экран предпросмотра (GLSurfaceView)
         GLES30.glViewport(0, 0, viewWidth, viewHeight)
@@ -315,11 +318,22 @@ class CameraGLRenderer(
      */
     fun getCameraInputSurface(): Surface? = cameraInputSurface
 
-    fun setCameraStreamSize(width: Int, height: Int, frontCamera: Boolean) {
-        cameraBufferWidth = max(width, 1)
-        cameraBufferHeight = max(height, 1)
+    /**
+     * Обновляет фактический размер отображаемого кадра (после поворота сенсора и cropRect)
+     * без перезаписи родного размера буфера SurfaceTexture.
+     */
+    fun setCameraStreamSize(
+        displayWidth: Int,
+        displayHeight: Int,
+        frontCamera: Boolean,
+        bufferWidth: Int = displayWidth,
+        bufferHeight: Int = displayHeight
+    ) {
+        cameraBufferWidth = max(displayWidth, 1)
+        cameraBufferHeight = max(displayHeight, 1)
+        rawBufferWidth = max(bufferWidth, 1)
+        rawBufferHeight = max(bufferHeight, 1)
         isFrontCamera = frontCamera
-        surfaceTexture?.setDefaultBufferSize(cameraBufferWidth, cameraBufferHeight)
         recalculateMvpMatrices()
     }
 

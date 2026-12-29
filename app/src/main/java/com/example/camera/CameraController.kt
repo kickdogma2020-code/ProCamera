@@ -41,7 +41,13 @@ data class ExposureCapabilities(
 class CameraController(
     private val context: Context,
     private val onAnalyzeFrame: (ImageProxy) -> Unit,
-    private val onCameraStreamConfigured: (width: Int, height: Int, isFrontCamera: Boolean) -> Unit,
+    private val onCameraStreamConfigured: (
+        displayWidth: Int,
+        displayHeight: Int,
+        isFrontCamera: Boolean,
+        bufferWidth: Int,
+        bufferHeight: Int
+    ) -> Unit,
     private val onExposureCapabilitiesChanged: (ExposureCapabilities) -> Unit,
     private val onError: (String) -> Unit
 ) {
@@ -123,12 +129,35 @@ class CameraController(
 
         preview.setSurfaceProvider(ContextCompat.getMainExecutor(appContext)) { request ->
             val resolution = request.resolution
+            // Сохраняем ТОЧНЫЙ родной размер буфера сенсора (обычно landscape, например 1920x1080 или 1440x1080)
             surfaceTexture.setDefaultBufferSize(resolution.width, resolution.height)
 
-            // При портретной ориентации телефона меняем ширину/высоту местами для корректного crop в OpenGL
-            val streamW = minOf(resolution.width, resolution.height)
-            val streamH = maxOf(resolution.width, resolution.height)
-            onCameraStreamConfigured(streamW, streamH, currentIsFrontCamera)
+            val initialStreamW = minOf(resolution.width, resolution.height)
+            val initialStreamH = maxOf(resolution.width, resolution.height)
+            onCameraStreamConfigured(
+                initialStreamW,
+                initialStreamH,
+                currentIsFrontCamera,
+                resolution.width,
+                resolution.height
+            )
+
+            // Подписываемся на реальные cropRect и rotationDegrees, чтобы исключить вертикальное/горизонтальное растяжение
+            request.setTransformationInfoListener(ContextCompat.getMainExecutor(appContext)) { info ->
+                val crop = info.cropRect
+                val cropW = crop.width().coerceAtLeast(1)
+                val cropH = crop.height().coerceAtLeast(1)
+                val rotated = info.rotationDegrees == 90 || info.rotationDegrees == 270
+                val displayW = if (rotated) cropH else cropW
+                val displayH = if (rotated) cropW else cropH
+                onCameraStreamConfigured(
+                    displayW,
+                    displayH,
+                    currentIsFrontCamera,
+                    resolution.width,
+                    resolution.height
+                )
+            }
 
             targetSurface?.release()
             val newSurface = Surface(surfaceTexture)
@@ -181,18 +210,20 @@ class CameraController(
     }
 
     private fun buildResolutionSelector(aspectRatio: CameraAspectRatio): ResolutionSelector {
-        val strategy = when (aspectRatio) {
+        val (strategy, targetSize) = when (aspectRatio) {
             CameraAspectRatio.FULL,
-            CameraAspectRatio.RATIO_16_9 -> AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+            CameraAspectRatio.RATIO_16_9 ->
+                AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY to Size(1920, 1080)
             CameraAspectRatio.RATIO_4_3,
-            CameraAspectRatio.RATIO_1_1 -> AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+            CameraAspectRatio.RATIO_1_1 ->
+                AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY to Size(1440, 1080)
         }
         return ResolutionSelector.Builder()
             .setAspectRatioStrategy(strategy)
             .setResolutionStrategy(
                 ResolutionStrategy(
-                    Size(1080, 1920),
-                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+                    targetSize,
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
                 )
             )
             .build()
