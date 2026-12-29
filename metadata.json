@@ -1,0 +1,6 @@
+{
+  "name": "ПроКамера",
+  "description": "Профессиональное приложение для фото- и видеосъёмки с живыми фильтрами и портретной ретушью в реальном времени.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

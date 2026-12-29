@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">ПроКамера</string>
+    <string name="permissions_title">Доступ к камере и микрофону</string>
+    <string name="permissions_subtitle">Для фото- и видеосъёмки с живыми фильтрами и портретной ретушью в реальном времени приложению нужны системные разрешения.</string>
+    <string name="permission_camera_title">Камера</string>
+    <string name="permission_camera_desc">Предпросмотр, фильтры, портретная ретушь по маске лица и съёмка фото и видео в высоком качестве.</string>
+    <string name="permission_mic_title">Микрофон</string>
+    <string name="permission_mic_desc">Запись чистого звука в формате AAC одновременно с видеороликами. Фотосъёмка доступна и без микрофона.</string>
+    <string name="permissions_grant_button">Разрешить доступ</string>
+    <string name="permissions_settings_button">Открыть настройки</string>
+    <string name="permissions_photo_only_button">Продолжить только для фото</string>
+    <string name="before_after_label">До / После</string>
+    <string name="before_label">Оригинал</string>
+    <string name="share_label">Поделиться</string>
+    <string name="delete_label">Удалить</string>
+    <string name="cancel_label">Отмена</string>
+    <string name="delete_confirm_title">Удалить файл?</string>
+    <string name="delete_confirm_message">Файл будет безвозвратно удалён из галереи устройства.</string>
+    <string name="retouch_title">Портретная ретушь</string>
+    <string name="retouch_smoothing">Сглаживание кожи</string>
+    <string name="retouch_eyes">Осветление глаз</string>
+    <string name="retouch_tone">Тёплый тон кожи</string>
+    <string name="retouch_reset">Сбросить к пресету</string>
+    <string name="face_detected">Лицо в фокусе</string>
+    <string name="face_not_detected">Лицо не найдено</string>
+    <string name="photo_saved">Фото сохранено в Pictures/ProCamera</string>
+    <string name="video_saved">Видео сохранено в Movies/ProCamera</string>
+    <string name="media_deleted">Файл удалён</string>
+</resources>
