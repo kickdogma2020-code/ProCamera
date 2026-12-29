@@ -28,14 +28,16 @@ enum class CameraAspectRatio(
     val widthRatio: Int,
     val heightRatio: Int
 ) {
+    FULL("Полный", 9, 20),
     RATIO_4_3("4:3", 4, 3),
     RATIO_16_9("16:9", 16, 9),
     RATIO_1_1("1:1", 1, 1);
 
     fun next(): CameraAspectRatio = when (this) {
-        RATIO_4_3 -> RATIO_16_9
-        RATIO_16_9 -> RATIO_1_1
-        RATIO_1_1 -> RATIO_4_3
+        FULL -> RATIO_16_9
+        RATIO_16_9 -> RATIO_4_3
+        RATIO_4_3 -> RATIO_1_1
+        RATIO_1_1 -> FULL
     }
 
     /**

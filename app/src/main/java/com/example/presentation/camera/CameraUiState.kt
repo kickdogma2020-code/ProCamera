@@ -25,7 +25,7 @@ data class CameraUiState(
     val isFrontCamera: Boolean = false,
     val flashMode: FlashMode = FlashMode.OFF,
     val hasFlashUnit: Boolean = true,
-    val aspectRatio: CameraAspectRatio = CameraAspectRatio.RATIO_4_3,
+    val aspectRatio: CameraAspectRatio = CameraAspectRatio.FULL,
     val showGrid: Boolean = false,
     val showRetouchPanel: Boolean = false,
     val retouchOverride: RetouchParams? = null,

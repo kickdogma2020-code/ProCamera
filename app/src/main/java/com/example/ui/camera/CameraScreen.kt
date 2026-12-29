@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.GridOff
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,6 +99,7 @@ import kotlin.math.roundToInt
  * Объединяет OpenGL ES 3.0 GLSurfaceView, CameraX, MediaPipe Face Landmarker,
  * запись видео с живыми фильтрами и всю панель управления.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CameraScreen(
     viewModel: CameraViewModel,
@@ -269,6 +271,7 @@ fun CameraScreen(
         } else {
             if (!state.isRecording) {
                 val (videoW, videoH) = when (state.aspectRatio) {
+                    com.example.domain.model.CameraAspectRatio.FULL,
                     com.example.domain.model.CameraAspectRatio.RATIO_16_9 -> 1080 to 1920
                     com.example.domain.model.CameraAspectRatio.RATIO_4_3 -> 1080 to 1440
                     com.example.domain.model.CameraAspectRatio.RATIO_1_1 -> 1080 to 1080
@@ -318,16 +321,27 @@ fun CameraScreen(
                 .background(StudioObsidian),
             contentAlignment = Alignment.Center
         ) {
+            val isFullScreen = state.aspectRatio == com.example.domain.model.CameraAspectRatio.FULL
             val previewAspect = state.aspectRatio.portraitRatio.let { portraitRatio ->
                 // height / width -> в Compose aspectRatio(ratio = width / height)
                 1f / portraitRatio
             }
 
-            BoxWithConstraints(
-                modifier = Modifier
+            val previewContainerModifier = if (isFullScreen) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
                     .fillMaxWidth()
                     .aspectRatio(previewAspect)
-                    .clip(RoundedCornerShape(if (state.aspectRatio == com.example.domain.model.CameraAspectRatio.RATIO_16_9) 0.dp else 18.dp))
+                    .clip(
+                        RoundedCornerShape(
+                            if (state.aspectRatio == com.example.domain.model.CameraAspectRatio.RATIO_16_9) 0.dp else 18.dp
+                        )
+                    )
+            }
+
+            BoxWithConstraints(
+                modifier = previewContainerModifier
                     .pointerInput(Unit) {
                         detectTapGestures { tapOffset ->
                             val normX = (tapOffset.x / size.width.toFloat()).coerceIn(0f, 1f)
@@ -458,19 +472,18 @@ fun CameraScreen(
                 )
         )
 
-        // 3. Мягкий нижний градиент для панели фильтров и кнопки затвора
+        // 3. Мягкий нижний градиент для чёткой читаемости категорий, фильтров и кнопки затвора
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp)
+                .height(420.dp)
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.75f),
-                            StudioObsidian.copy(alpha = 0.96f)
-                        )
+                        0.0f to Color.Transparent,
+                        0.32f to Color.Black.copy(alpha = 0.58f),
+                        0.68f to Color.Black.copy(alpha = 0.86f),
+                        1.0f to StudioObsidian.copy(alpha = 0.96f)
                     )
                 )
         )
@@ -680,11 +693,26 @@ fun CameraScreen(
                                 .weight(1f)
                                 .height(36.dp)
                                 .testTag("filter_intensity_slider"),
-                            colors = SliderDefaults.colors(
-                                thumbColor = StudioAmber,
-                                activeTrackColor = StudioAmber,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.22f)
-                            )
+                            thumb = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(StudioAmber)
+                                        .border(2.dp, StudioObsidian, CircleShape)
+                                )
+                            },
+                            track = { sliderState ->
+                                SliderDefaults.Track(
+                                    sliderState = sliderState,
+                                    modifier = Modifier.height(4.dp),
+                                    thumbTrackGapSize = 0.dp,
+                                    colors = SliderDefaults.colors(
+                                        activeTrackColor = StudioAmber,
+                                        inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                                    )
+                                )
+                            }
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(

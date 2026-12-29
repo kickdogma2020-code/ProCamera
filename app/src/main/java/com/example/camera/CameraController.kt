@@ -182,6 +182,7 @@ class CameraController(
 
     private fun buildResolutionSelector(aspectRatio: CameraAspectRatio): ResolutionSelector {
         val strategy = when (aspectRatio) {
+            CameraAspectRatio.FULL,
             CameraAspectRatio.RATIO_16_9 -> AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
             CameraAspectRatio.RATIO_4_3,
             CameraAspectRatio.RATIO_1_1 -> AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY

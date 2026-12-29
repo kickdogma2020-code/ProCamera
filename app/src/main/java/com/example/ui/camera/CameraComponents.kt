@@ -188,7 +188,15 @@ fun FilterBrowserPanel(
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                        .background(
+                            if (selected) Color.Black.copy(alpha = 0.68f)
+                            else Color.Black.copy(alpha = 0.42f)
+                        )
+                        .border(
+                            width = if (selected) 1.dp else 0.5.dp,
+                            color = if (selected) StudioAmber.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
                         .clickable { onSelectCategory(category) }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                         .testTag("category_${category.id}"),
@@ -197,7 +205,7 @@ fun FilterBrowserPanel(
                     Text(
                         text = category.titleRu,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) StudioAmber else Color.White.copy(alpha = 0.72f),
+                        color = if (selected) StudioAmber else Color.White.copy(alpha = 0.90f),
                         maxLines = 1
                     )
                 }
@@ -236,10 +244,10 @@ private fun FilterSwatchItem(
 
     Column(
         modifier = Modifier
-            .width(72.dp)
+            .width(84.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
+            .padding(horizontal = 2.dp, vertical = 4.dp)
             .testTag("filter_item_${filter.id}"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
