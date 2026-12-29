@@ -20,6 +20,8 @@
 
 # Сохранение Protobuf-схем, используемых графом MediaPipe внутри C++ / JNI
 -keep class com.google.mediapipe.proto.** { *; }
+-dontwarn com.google.mediapipe.proto.CalculatorProfileProto$CalculatorProfile
+-dontwarn com.google.mediapipe.proto.GraphTemplateProto$CalculatorGraphTemplate
 -keep class com.google.protobuf.** { *; }
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite {
     *;
